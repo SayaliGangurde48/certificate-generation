@@ -32,6 +32,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install coverage
 
       - name: Configure Django local settings
         run: |
@@ -41,6 +42,15 @@ jobs:
           ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
           EOF
 
-      - name: Run tests
+      - name: Run tests with coverage
         working-directory: website
-        run: python manage.py test cgen.tests
+        run: |
+          coverage run --source=cgen manage.py test cgen.tests
+          coverage report -m
+          coverage xml
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: website/coverage.xml
+          if-no-files-found: error
