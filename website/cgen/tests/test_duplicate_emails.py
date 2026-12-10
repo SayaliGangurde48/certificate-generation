@@ -124,3 +124,11 @@ class DownloadTests(CgenTestCase):
             reverse('certificate_download_all', args=[self.certificate.id]))
         self.assertEqual([e for e, _ in response.context['details']],
                          ['a@x.com', 'b@x.com'])
+
+    def test_missing_template_does_not_crash_download(self):
+        self.certificate.template = None
+        self.certificate.save(update_fields=['template'])
+
+        response = self.client.post(self.url, {'email': 'a@x.com'})
+
+        self.assertContains(response, 'could not be created')
