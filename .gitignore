@@ -5,3 +5,8 @@ local.py
 *.swp
 certificates
 staticfiles
+
+# Coverage reports
+.coverage
+coverage.xml
+htmlcov/
