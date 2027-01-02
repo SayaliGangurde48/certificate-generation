@@ -104,20 +104,25 @@ def get_details(participant):
 
 
 def generate(participant):
-    cm, certificate_details = get_details(participant)
+    cm = None
+    cpath = None
+    job = None
     certificate, email = participant.certificate_id, participant.email
-    template = certificate_details['template']
-    info = certificate_details['info']
-    cpath = certificate_details['path']
-    template_type = certificate_details['template_type']
 
-    # Every request gets its own file names, so participants downloading at
-    # the same moment never read or delete each other's files (before this,
-    # all SVG certificates shared one "qrcode.png" and could get the wrong
-    # QR code). Files stay in the certificate folder so templates that use
-    # other files placed there keep working.
-    job = f"{certificate_details['file_name']}-{uuid.uuid4().hex[:8]}"
     try:
+        cm, certificate_details = get_details(participant)
+
+        template = certificate_details['template']
+        info = certificate_details['info']
+        cpath = certificate_details['path']
+        template_type = certificate_details['template_type']
+
+        # Every request gets its own file names, so participants downloading
+        # at the same moment never read or delete each other's files.
+        # Files stay in the certificate folder so templates that use other
+        # files placed there keep working.
+        job = f"{certificate_details['file_name']}-{uuid.uuid4().hex[:8]}"
+
         # surrogateescape: a template saved in another encoding is passed
         # through byte for byte instead of failing.
         with open(template, 'r', encoding='utf-8',
@@ -138,6 +143,7 @@ def generate(participant):
             source.write(content)
 
         return_value, msg = _make_certificate_certificate(cpath, job, command)
+
         if return_value != 0:
             logger.error('Certificate %s for %s failed (exit %s): %s',
                          certificate, email, return_value,
@@ -146,15 +152,20 @@ def generate(participant):
 
         _store_pdf(cm, Path(cpath, f'{job}.pdf'),
                    f"{certificate_details['file_name']}.pdf")
+
     except Exception:
         logger.exception('Certificate %s for %s failed', certificate, email)
         return [cm, False]
+
     finally:
-        for leftover in glob.glob(os.path.join(glob.escape(cpath), f'{job}*')):
-            try:
-                os.remove(leftover)
-            except OSError:
-                pass
+        if cpath and job:
+            for leftover in glob.glob(
+                    os.path.join(glob.escape(cpath), f'{job}*')):
+                try:
+                    os.remove(leftover)
+                except OSError:
+                    pass
+
     return [cm, True]
 
 
